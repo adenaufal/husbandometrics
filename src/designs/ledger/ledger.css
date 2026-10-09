@@ -1,0 +1,290 @@
+/*
+ * Ledger: the parts Tailwind utilities cannot say on their own - the hatch
+ * for "not measured", the ledger rhythm of the table, the highlighter, and the
+ * chart internals recharts renders without classes we control.
+ *
+ * Colours come from the ledger tokens only, light first, then html.dark.
+ */
+
+.ledger-root {
+  font-family: theme('fontFamily.ledger-serif');
+  font-feature-settings: normal;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.ledger-root :where(.ledger-figure, table, time) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ table */
+
+.ledger-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* The whole head sticks as one box, so the group label can run across the
+   four source columns without a neighbouring cell painting over it. */
+.ledger-table > thead {
+  position: sticky;
+  top: var(--ledger-head-top, 52px);
+  z-index: 10;
+  background: theme('colors.ledger.paper.light');
+}
+html.dark .ledger-table > thead {
+  background: theme('colors.ledger.paper.dark');
+}
+
+.ledger-head-row > th {
+  border-bottom: 1px solid theme('colors.ledger.ink.light');
+}
+html.dark .ledger-head-row > th {
+  border-bottom-color: theme('colors.ledger.ink.dark');
+}
+
+.ledger-group-cell {
+  border-bottom: 1px solid theme('colors.ledger.rule.light');
+}
+html.dark .ledger-group-cell {
+  border-bottom-color: theme('colors.ledger.rule.dark');
+}
+
+/* Rows carry their ground in a variable so the n/m label can sit on exactly
+   the same colour and read as a gap in the hatch rather than a patch. */
+.ledger-row {
+  --ledger-row-bg: theme('colors.ledger.paper.light');
+  background: var(--ledger-row-bg);
+  cursor: pointer;
+}
+.ledger-row > td,
+.ledger-row > th {
+  border-bottom: 1px solid theme('colors.ledger.rule.light');
+}
+html.dark .ledger-row {
+  --ledger-row-bg: theme('colors.ledger.paper.dark');
+}
+html.dark .ledger-row > td,
+html.dark .ledger-row > th {
+  border-bottom-color: theme('colors.ledger.rule.dark');
+}
+
+/* A heavier rule every ten rows, as in a ledger book. */
+.ledger-row:nth-child(10n) > td,
+.ledger-row:nth-child(10n) > th {
+  border-bottom-color: theme('colors.ledger.muted.light');
+}
+html.dark .ledger-row:nth-child(10n) > td,
+html.dark .ledger-row:nth-child(10n) > th {
+  border-bottom-color: theme('colors.ledger.muted.dark');
+}
+
+/* The highlighter: half strength under the pointer or keyboard focus, full
+   strength on the row whose arithmetic is open. */
+.ledger-row:hover,
+.ledger-row:focus-within {
+  --ledger-row-bg: color-mix(
+    in srgb,
+    theme('colors.ledger.mark.light') 55%,
+    theme('colors.ledger.paper.light')
+  );
+}
+html.dark .ledger-row:hover,
+html.dark .ledger-row:focus-within {
+  --ledger-row-bg: color-mix(
+    in srgb,
+    theme('colors.ledger.mark.dark') 60%,
+    theme('colors.ledger.paper.dark')
+  );
+}
+.ledger-row[data-selected='true'] {
+  --ledger-row-bg: theme('colors.ledger.mark.light');
+}
+html.dark .ledger-row[data-selected='true'] {
+  --ledger-row-bg: theme('colors.ledger.mark.dark');
+}
+
+.ledger-row-button:focus-visible {
+  outline-offset: 3px;
+}
+
+/* Rows scrolled into view by ↑ / ↓ or from the distribution must clear the
+   sticky bar, filters and column heads above them, and the switcher below. */
+.ledger-row-button,
+.ledger-row {
+  scroll-margin-top: calc(var(--ledger-head-top, 52px) + 84px);
+  scroll-margin-bottom: 84px;
+}
+
+/* ------------------------------------------------------- not measured */
+
+/* Diagonal hatch in `faint`: an unmeasured reading is a visible gap, never a
+   zero and never an empty cell that could be mistaken for one. */
+.ledger-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    theme('colors.ledger.faint.light') 0 1px,
+    transparent 1px 5px
+  );
+}
+html.dark .ledger-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    theme('colors.ledger.faint.dark') 0 1px,
+    transparent 1px 5px
+  );
+}
+
+.ledger-nm-label {
+  background: var(--ledger-row-bg, theme('colors.ledger.paper.light'));
+}
+html.dark .ledger-nm-label {
+  background: var(--ledger-row-bg, theme('colors.ledger.paper.dark'));
+}
+
+/* In the spec sheet the hatch sits on the raised surface. */
+.ledger-surface-patch {
+  background: theme('colors.ledger.surface.light');
+}
+html.dark .ledger-surface-patch {
+  background: theme('colors.ledger.surface.dark');
+}
+
+/* ------------------------------------------------------------ controls */
+
+.ledger-input {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.ledger-input::-webkit-outer-spin-button,
+.ledger-input::-webkit-inner-spin-button,
+.ledger-input::-webkit-search-cancel-button,
+.ledger-input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* The only two motions: the overlay panel slides in, and a skeleton breathes
+   while the board is read. index.css stills both for reduced motion. */
+@keyframes ledger-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.ledger-slide-in {
+  animation: ledger-slide 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes ledger-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.ledger-skeleton {
+  background: color-mix(in srgb, theme('colors.ledger.faint.light') 40%, transparent);
+  animation: ledger-breathe 1.6s ease-in-out infinite;
+}
+html.dark .ledger-skeleton {
+  background: color-mix(in srgb, theme('colors.ledger.faint.dark') 55%, transparent);
+}
+
+/* ---------------------------------------------------------------- charts */
+
+.ledger-chart .recharts-cartesian-axis-tick-value {
+  fill: theme('colors.ledger.muted.light');
+  font-family: theme('fontFamily.ledger-mono');
+  font-size: 10px;
+}
+html.dark .ledger-chart .recharts-cartesian-axis-tick-value {
+  fill: theme('colors.ledger.muted.dark');
+}
+.ledger-chart .recharts-cartesian-axis-line,
+.ledger-chart .recharts-cartesian-axis-tick-line {
+  stroke: theme('colors.ledger.muted.light');
+}
+html.dark .ledger-chart .recharts-cartesian-axis-line,
+html.dark .ledger-chart .recharts-cartesian-axis-tick-line {
+  stroke: theme('colors.ledger.muted.dark');
+}
+.ledger-chart .recharts-cartesian-grid line {
+  stroke: theme('colors.ledger.rule.light');
+}
+html.dark .ledger-chart .recharts-cartesian-grid line {
+  stroke: theme('colors.ledger.rule.dark');
+}
+.ledger-chart .recharts-reference-line line {
+  stroke: theme('colors.ledger.muted.light');
+}
+html.dark .ledger-chart .recharts-reference-line line {
+  stroke: theme('colors.ledger.muted.dark');
+}
+.ledger-chart .recharts-reference-line .recharts-label {
+  fill: theme('colors.ledger.muted.light');
+  font-family: theme('fontFamily.ledger-mono');
+  font-size: 10px;
+}
+html.dark .ledger-chart .recharts-reference-line .recharts-label {
+  fill: theme('colors.ledger.muted.dark');
+}
+.ledger-chart .recharts-surface:focus,
+.ledger-chart .recharts-wrapper:focus {
+  outline: none;
+}
+
+/* ----------------------------------------------------------------- prose */
+
+.ledger-essay p + p {
+  margin-top: 0.9em;
+}
+
+.ledger-dropcap::first-letter {
+  float: left;
+  font-size: 3.6em;
+  line-height: 0.82;
+  font-weight: 300;
+  font-style: italic;
+  padding: 0.06em 0.08em 0 0;
+}
+
+/* ------------------------------------------------------------ languages */
+
+/* Newsreader has no kana, hangul or hanzi. Japanese prose falls back to the
+   Mincho already loaded for native names rather than a system gothic, so the
+   page keeps one serif voice; Korean and Chinese reach for their own serifs. */
+.ledger-root:lang(ja) .font-ledger-serif,
+.ledger-root:lang(ja).font-ledger-serif {
+  font-family: 'Newsreader', 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+.ledger-root:lang(ko) .font-ledger-serif,
+.ledger-root:lang(ko).font-ledger-serif {
+  font-family: 'Newsreader', 'AppleMyungjo', 'Batang', 'Nanum Myeongjo', serif;
+}
+.ledger-root:lang(zh) .font-ledger-serif,
+.ledger-root:lang(zh).font-ledger-serif {
+  font-family: 'Newsreader', 'Songti SC', 'SimSun', 'Noto Serif SC', serif;
+}
+
+/* Inputs already draw a border; the focus ring sits on it, not outside it. */
+html[data-design='ledger'] .ledger-input:focus-visible {
+  outline-offset: -1px;
+}
+
+/* Dialog and panel containers take focus so a screen reader announces them;
+   they are not controls, so they draw no ring. Controls inside keep theirs. */
+html[data-design='ledger'] .ledger-focus-target:focus-visible {
+  outline: none;
+}

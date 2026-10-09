@@ -30,6 +30,56 @@
   ::selection {
     @apply bg-accent/15 dark:bg-accent-dark/25;
   }
+
+  /* Design directions under comparison. App.tsx sets data-design on <html>, so
+     the ground behind overscroll, the scrollbars and the focus ring always match
+     the design on screen. Magazine is print and Select is a dark screen: each
+     has one appearance by design. Ledger follows the theme toggle. */
+  html[data-design='magazine'] {
+    color-scheme: light;
+  }
+  html[data-design='magazine'] body {
+    @apply bg-mag-paper text-mag-ink;
+  }
+  html[data-design='magazine'] :focus-visible {
+    box-shadow: none;
+    outline: 2px solid theme('colors.mag.ink');
+    outline-offset: 2px;
+  }
+  html[data-design='magazine'] ::selection {
+    background: theme('colors.mag.red');
+    color: theme('colors.mag.paper');
+  }
+
+  html[data-design='ledger'] body {
+    @apply bg-ledger-paper-light text-ledger-ink-light dark:bg-ledger-paper-dark dark:text-ledger-ink-dark;
+  }
+  html[data-design='ledger'] :focus-visible {
+    box-shadow: none;
+    outline: 2px solid theme('colors.ledger.ink.light');
+    outline-offset: 2px;
+  }
+  html.dark[data-design='ledger'] :focus-visible {
+    outline-color: theme('colors.ledger.ink.dark');
+  }
+  html[data-design='ledger'] ::selection {
+    @apply bg-ledger-mark-light dark:bg-ledger-mark-dark;
+  }
+
+  html[data-design='select'] {
+    color-scheme: dark;
+  }
+  html[data-design='select'] body {
+    @apply bg-sel-bg text-sel-ink;
+  }
+  html[data-design='select'] :focus-visible {
+    box-shadow: none;
+    outline: 2px solid theme('colors.sel.cursor');
+    outline-offset: 2px;
+  }
+  html[data-design='select'] ::selection {
+    @apply bg-sel-cursor text-sel-bg;
+  }
 }
 
 @layer utilities {

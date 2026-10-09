@@ -1,0 +1,1517 @@
+/*
+ * Select — a character-select screen.
+ *
+ * Black, white and grey with one yellow. The yellow is the P1 cursor and means
+ * one thing: where you are (focus, hover), what you have locked (the selected
+ * tile), and which control is on. The portraits are the only other colour.
+ *
+ * Two motions, both short: the wall dims around the hovered tile, and the stage
+ * portrait cross-fades. Nothing scales, glows or bounces.
+ */
+
+/* ------------------------------------------------------------------ root */
+
+.sel-root {
+  min-height: 100vh;
+  background: theme('colors.sel.bg');
+  color: theme('colors.sel.ink');
+  font-feature-settings: normal;
+  font-stretch: 100%;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.sel-caps {
+  font-size: 10.5px;
+  line-height: 1;
+  font-weight: 650;
+  font-stretch: 112%;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.sel-layout {
+  display: grid;
+  grid-template-columns: clamp(440px, 40vw, 560px) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    'stage roster'
+    'stage footer';
+}
+
+.sel-roster-col {
+  grid-area: roster;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sel-layout > .sel-footer {
+  grid-area: footer;
+  min-width: 0;
+}
+
+.sel-stage-pane {
+  grid-area: stage;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: theme('colors.sel.stage');
+  border-right: 1px solid theme('colors.sel.line');
+  scrollbar-width: thin;
+  scrollbar-color: theme('colors.sel.line') transparent;
+}
+
+.sel-main {
+  flex: 1 0 auto;
+  padding: 0 16px;
+}
+
+/* --------------------------------------------------------------- top bar */
+
+.sel-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: theme('colors.sel.bg');
+  border-bottom: 1px solid theme('colors.sel.line');
+}
+
+.sel-topbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 13px 16px;
+}
+
+.sel-topbar-search {
+  flex: 1 1 150px;
+  min-width: 140px;
+  max-width: 280px;
+}
+
+.sel-topbar-filters,
+.sel-topbar-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sel-topbar-tools {
+  margin-left: auto;
+  gap: 6px;
+}
+
+/* Below 1400px the roster column cannot hold the bar on one line: brand,
+   search and tools on the first row, the filters on a second. */
+@media (max-width: 1399.98px) {
+  .sel-topbar-search {
+    order: 1;
+    max-width: none;
+  }
+  .sel-topbar-tools {
+    order: 2;
+    margin-left: 0;
+  }
+  .sel-topbar-filters {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
+
+.sel-topbar--mobile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+.sel-topbar--mobile .sel-brand {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.sel-topbar--mobile .sel-search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.sel-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sel-brand-mark {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: theme('colors.sel.cursor');
+}
+
+/* ---------------------------------------------------- controls & buttons */
+
+.sel-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sel-search-icon {
+  position: absolute;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+  color: theme('colors.sel.muted');
+  pointer-events: none;
+}
+
+.sel-search-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 30px 0 32px;
+  background: transparent;
+  border: 1px solid theme('colors.sel.line');
+  border-radius: 0;
+  color: theme('colors.sel.ink');
+  font-size: 12.5px;
+  transition: border-color 120ms ease-out;
+}
+
+.sel-search--compact .sel-search-input {
+  height: 36px;
+}
+
+.sel-search-input:placeholder-shown {
+  padding-right: 10px;
+}
+
+.sel-search-input::placeholder {
+  color: theme('colors.sel.muted');
+  opacity: 1;
+}
+
+.sel-search-input:hover {
+  border-color: theme('colors.sel.faint');
+}
+
+.sel-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sel-search-clear {
+  position: absolute;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: theme('colors.sel.muted');
+}
+
+.sel-search-clear:hover {
+  color: theme('colors.sel.ink');
+}
+
+.sel-search-clear svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sel-chips {
+  display: flex;
+  gap: 2px;
+}
+
+.sel-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid theme('colors.sel.line');
+  color: theme('colors.sel.ink');
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 650;
+  font-stretch: 80%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: border-color 120ms ease-out;
+}
+
+.sel-chip:hover {
+  border-color: theme('colors.sel.faint');
+}
+
+.sel-chip[aria-pressed='true'] {
+  background: theme('colors.sel.cursor');
+  border-color: theme('colors.sel.cursor');
+  color: theme('colors.sel.bg');
+}
+
+.sel-chip-count {
+  color: theme('colors.sel.muted');
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.sel-chip[aria-pressed='true'] .sel-chip-count {
+  color: theme('colors.sel.bg');
+}
+
+.sel-chip--square {
+  width: 30px;
+  padding: 0;
+}
+
+/* The label only where the bar has room for it; the icon carries it below. */
+.sel-chip--filters {
+  min-width: 30px;
+  padding: 0 8px;
+}
+
+.sel-filters-label {
+  display: none;
+}
+
+@media (min-width: 1560px) {
+  .sel-filters-label {
+    display: inline;
+  }
+}
+
+.sel-chip--tool[aria-expanded='true'] {
+  border-color: theme('colors.sel.cursor');
+}
+
+.sel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: theme('colors.sel.cursor');
+}
+
+.sel-dot--corner {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.sel-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid theme('colors.sel.line');
+  color: theme('colors.sel.ink');
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: border-color 120ms ease-out;
+}
+
+.sel-button:hover:not(:disabled) {
+  border-color: theme('colors.sel.muted');
+}
+
+.sel-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sel-button--quiet {
+  border-color: transparent;
+  color: theme('colors.sel.muted');
+}
+
+.sel-button--primary {
+  height: 44px;
+  background: theme('colors.sel.ink');
+  border-color: theme('colors.sel.ink');
+  color: theme('colors.sel.bg');
+}
+
+.sel-link {
+  color: theme('colors.sel.ink');
+  text-decoration: underline;
+  text-decoration-color: theme('colors.sel.faint');
+  text-underline-offset: 3px;
+}
+
+.sel-link:hover {
+  text-decoration-color: currentColor;
+}
+
+.sel-icon-button {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: theme('colors.sel.ink');
+}
+
+.sel-icon-button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sel-icon-button--bordered {
+  border: 1px solid theme('colors.sel.line');
+}
+
+.sel-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 40;
+  padding: 16px;
+  background: theme('colors.sel.stage');
+  border: 1px solid theme('colors.sel.line');
+}
+
+.sel-menu {
+  padding: 4px;
+}
+
+.sel-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 10px;
+  color: theme('colors.sel.ink');
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.sel-menu-item:hover {
+  background: theme('colors.sel.line');
+}
+
+html[data-design='select'] .sel-menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.sel-menu-item[aria-checked='true'] svg {
+  color: theme('colors.sel.cursor');
+}
+
+.sel-range legend {
+  padding: 0;
+}
+
+.sel-number {
+  width: 76px;
+  height: 36px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid theme('colors.sel.line');
+  border-radius: 0;
+  color: theme('colors.sel.ink');
+  font-size: 13px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.sel-number::-webkit-inner-spin-button,
+.sel-number::-webkit-outer-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+/* ----------------------------------------------------------- the roster */
+
+.sel-intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-top: 18px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: theme('colors.sel.muted');
+}
+
+.sel-band-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 26px 0 12px;
+  color: theme('colors.sel.muted');
+}
+
+.sel-band-rule {
+  flex: 1;
+  height: 1px;
+  background: theme('colors.sel.line');
+}
+
+.sel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  column-gap: 4px;
+  row-gap: 0;
+}
+
+/* Each tile spans three rows of the wall - portrait, name, figures - as a
+   subgrid. A row with one long name gives every name in it two lines, and the
+   figure lines stay level; a row without one stays tight. */
+.sel-tile {
+  position: relative;
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
+  cursor: pointer;
+  outline: none;
+  scroll-margin: 104px 0 96px;
+  transition: opacity 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@supports not (grid-template-rows: subgrid) {
+  .sel-tile {
+    display: block;
+  }
+}
+
+/* The cursor frames the portrait, not the plate below it. */
+html[data-design='select'] .sel-tile:focus-visible {
+  outline: none;
+}
+
+.sel-tile-art {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  background: theme('colors.sel.stage');
+}
+
+.sel-tile-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sel-tile[data-hover] .sel-tile-art,
+.sel-tile:focus-visible .sel-tile-art,
+.sel-tile[aria-selected='true'] .sel-tile-art {
+  outline: 2px solid theme('colors.sel.cursor');
+  outline-offset: 2px;
+}
+
+.sel-roster[data-hovering] .sel-tile:not([data-hover]) {
+  opacity: 0.45;
+}
+
+.sel-p1 {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  z-index: 1;
+  padding: 4px 5px 3px;
+  background: theme('colors.sel.cursor');
+  color: theme('colors.sel.bg');
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: 0.08em;
+}
+
+.sel-plate-line {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.sel-plate-who {
+  align-items: baseline;
+  padding-top: 9px;
+}
+
+.sel-plate-figures {
+  align-items: center;
+  align-self: start;
+  padding-top: 6px;
+  padding-bottom: 20px;
+}
+
+.sel-plate-rank {
+  flex: none;
+  font-size: 11px;
+  line-height: 1.12;
+  font-weight: 700;
+  color: theme('colors.sel.muted');
+}
+
+.sel-tile[aria-selected='true'] .sel-plate-rank {
+  color: theme('colors.sel.cursor');
+}
+
+/* Condensed rather than truncated: Mona Sans at 75% width fits almost every
+   name on one line, and the rest wrap to a second. */
+.sel-plate-name {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  line-height: 1.12;
+  font-weight: 650;
+  font-stretch: 75%;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sel-plate-score {
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.sel-plate-figures .sel-pips {
+  margin-left: auto;
+}
+
+.sel-tile--ghost {
+  cursor: default;
+}
+
+.sel-ghost-bar {
+  display: block;
+  height: 8px;
+  background: theme('colors.sel.stage');
+}
+
+.sel-pips {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+}
+
+.sel-pip {
+  display: inline-block;
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border: 1px solid theme('colors.sel.muted');
+  border-radius: 9999px;
+}
+
+.sel-pip[data-on] {
+  background: theme('colors.sel.ink');
+  border-color: theme('colors.sel.ink');
+}
+
+.sel-pips--stage {
+  gap: 4px;
+}
+
+.sel-pips--stage .sel-pip {
+  width: 7px;
+  height: 7px;
+}
+
+.sel-trend {
+  flex: none;
+  width: 7px;
+  height: 6px;
+}
+
+.sel-nomatch {
+  padding: 64px 0 24px;
+}
+
+.sel-nomatch-title {
+  font-size: 28px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+
+.sel-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 20px;
+  margin-top: 64px;
+  padding: 18px 16px 104px;
+  border-top: 1px solid theme('colors.sel.line');
+  font-size: 12px;
+  line-height: 1.5;
+  color: theme('colors.sel.muted');
+}
+
+.sel-footer > :last-child {
+  margin-left: auto;
+}
+
+/* -------------------------------------------------------------- the stage */
+
+.sel-stage-body {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 26px 32px 22px;
+}
+
+/* The stage's one grid: the portrait column and its gutter. The card and the
+   breakdown table below both hang off it, so the reading column starts on the
+   same vertical line as the name beside the portrait. */
+.sel-stage-article {
+  --pw: clamp(132px, min(46cqw, calc((100vh - 548px) * 0.6667)), 230px);
+  --gap: 14px;
+}
+
+.sel-stage-body[data-variant='sheet'] .sel-stage-article {
+  --pw: clamp(124px, 44cqw, 230px);
+}
+
+.sel-stage-article {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.sel-stage-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 16px;
+}
+
+.sel-p1-inline {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 3px 4px 2px;
+  background: theme('colors.sel.cursor');
+  color: theme('colors.sel.bg');
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.sel-numeral-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.sel-numeral {
+  display: block;
+  margin-left: -0.045em;
+  font-size: clamp(100px, 30cqw, 152px);
+  line-height: 0.74;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.04em;
+  text-box: trim-both cap alphabetic;
+}
+
+/* An empty slot: a hairline dash where the rank would be. */
+.sel-numeral--empty {
+  font-weight: 200;
+  color: theme('colors.sel.faint');
+}
+
+.sel-of {
+  padding-bottom: 2px;
+  font-size: 12px;
+  line-height: 1;
+  color: theme('colors.sel.muted');
+}
+
+.sel-card {
+  --ph: calc(var(--pw) * 1.5);
+  --jw: clamp(44px, 14cqw, 72px);
+  display: grid;
+  grid-template-columns: var(--pw) var(--jw) minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr;
+  grid-template-areas:
+    'portrait name score'
+    'portrait name sources'
+    'portrait name move'
+    'portrait name spark';
+  column-gap: var(--gap);
+  margin-top: 20px;
+}
+
+.sel-card--empty {
+  grid-template-columns: var(--pw) minmax(0, 1fr);
+  grid-template-areas: 'portrait message';
+  grid-template-rows: auto;
+  column-gap: 24px;
+}
+
+.sel-card-portrait {
+  grid-area: portrait;
+}
+
+.sel-card-score {
+  grid-area: score;
+}
+
+.sel-card-sources {
+  grid-area: sources;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sel-card-move {
+  grid-area: move;
+  margin-top: 18px;
+}
+
+.sel-card-spark {
+  grid-area: spark;
+  align-self: end;
+  margin-top: 18px;
+  container-type: inline-size;
+}
+
+@container (max-width: 168px) {
+  .sel-spark-scale {
+    display: none;
+  }
+}
+
+.sel-portrait {
+  position: relative;
+  width: var(--pw);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: theme('colors.sel.bg');
+}
+
+.sel-portrait-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.sel-portrait--ghost {
+  background: transparent;
+  border: 1px solid theme('colors.sel.line');
+}
+
+/* The shared monogram is drawn in slate; on this screen it is set in grey so
+   the portraits stay the only colour. */
+.sel-root img[data-monogram] {
+  filter: grayscale(1);
+}
+
+.sel-fade-in {
+  animation: sel-fade 140ms ease-out both;
+}
+
+@keyframes sel-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.sel-portrait-note {
+  margin-top: 8px;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: theme('colors.sel.muted');
+}
+
+.sel-vname-slot {
+  grid-area: name;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+.sel-vname {
+  max-height: var(--ph);
+  font-size: clamp(
+    20px,
+    min(calc(var(--ph) / var(--sel-n) * 0.97), calc(var(--jw) / var(--sel-cols) / 1.08)),
+    64px
+  );
+  line-height: 1.08;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+.sel-vname > span {
+  display: block;
+}
+
+.sel-vname--system {
+  font-family: system-ui, sans-serif;
+  font-weight: 900;
+}
+
+.sel-score {
+  margin-top: 10px;
+  font-size: clamp(32px, 9.4cqw, 46px);
+  line-height: 0.8;
+  font-weight: 850;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  text-box: trim-both cap alphabetic;
+}
+
+.sel-stage-name {
+  margin-top: 20px;
+  font-size: clamp(26px, min(calc(100cqw / var(--sel-word) / 0.82), 9cqw), 44px);
+  line-height: 0.94;
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.sel-stage-franchise {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: theme('colors.sel.muted');
+}
+
+.sel-stage-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sel-breakdown {
+  padding-top: 12px;
+  border-top: 1px solid theme('colors.sel.line');
+}
+
+.sel-table-date {
+  letter-spacing: 0.06em;
+}
+
+/* Narrow stages print the reading date on its own line instead of in the
+   column header, so the header never forces the table wider than the stage. */
+.sel-breakdown-date {
+  display: none;
+  margin-bottom: 10px;
+  color: theme('colors.sel.muted');
+}
+
+@container (max-width: 400px) {
+  .sel-table-date {
+    display: none;
+  }
+  .sel-breakdown-date {
+    display: block;
+  }
+}
+
+.sel-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.sel-table th,
+.sel-table td {
+  padding: 4px 0;
+  vertical-align: baseline;
+}
+
+.sel-table thead th {
+  padding: 0 0 5px;
+  white-space: nowrap;
+  font-size: 9.5px;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: 0.12em;
+  text-align: left;
+  text-transform: uppercase;
+  color: theme('colors.sel.muted');
+}
+
+.sel-table th[scope='row'],
+.sel-table thead th:first-child {
+  width: calc(var(--pw) + var(--gap));
+  padding-right: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+
+/* Below this the reading column would wrap; let the table size itself. */
+@container (max-width: 459px) {
+  .sel-table th[scope='row'],
+  .sel-table thead th:first-child {
+    width: auto;
+  }
+}
+
+.sel-table th[scope='row'] .sel-pip {
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+.sel-table thead th:nth-child(n + 3),
+.sel-table tbody td:nth-child(n + 3) {
+  text-align: right;
+}
+
+.sel-table thead th:nth-child(3),
+.sel-table tbody td:nth-child(3) {
+  width: 52px;
+}
+
+.sel-table thead th:nth-child(4),
+.sel-table tbody td:nth-child(4) {
+  width: 62px;
+}
+
+.sel-table tbody td:nth-child(4),
+.sel-table tfoot td:last-child {
+  font-weight: 700;
+}
+
+.sel-table tfoot td {
+  padding-top: 8px;
+  border-top: 1px solid theme('colors.sel.line');
+}
+
+.sel-table tfoot td:first-child {
+  padding-right: 12px;
+  text-align: right;
+  color: theme('colors.sel.muted');
+}
+
+.sel-table tfoot td:last-child {
+  font-size: 14px;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sel-stage-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sel-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px 0 8px;
+  border: 1px solid theme('colors.sel.line');
+  color: theme('colors.sel.ink');
+  transition: border-color 120ms ease-out;
+}
+
+.sel-step--next {
+  padding: 0 8px 0 14px;
+}
+
+.sel-step:hover:not(:disabled) {
+  border-color: theme('colors.sel.cursor');
+}
+
+.sel-step:disabled {
+  justify-content: center;
+  width: 40px;
+  padding: 0;
+  opacity: 0.35;
+  cursor: default;
+}
+
+.sel-step-rank {
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sel-hints {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 600;
+  font-stretch: 112%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: theme('colors.sel.muted');
+  white-space: nowrap;
+}
+
+.sel-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sel-hints kbd {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid theme('colors.sel.line');
+  color: theme('colors.sel.ink');
+  font-family: inherit;
+}
+
+.sel-hints kbd:last-of-type {
+  margin-right: 5px;
+}
+
+.sel-hints kbd svg {
+  width: 10px;
+  height: 10px;
+}
+
+.sel-hints .sel-kbd-wide {
+  width: 24px;
+}
+
+@container (max-width: 470px) {
+  .sel-hints {
+    display: none;
+  }
+}
+
+/* Message states: loading, error and an empty roster. */
+
+.sel-message {
+  grid-area: message;
+  align-self: center;
+}
+
+.sel-message-title {
+  font-size: 22px;
+  line-height: 1.05;
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+
+.sel-message-body {
+  margin-top: 10px;
+  max-width: 40ch;
+  font-size: 13px;
+  line-height: 1.5;
+  color: theme('colors.sel.muted');
+}
+
+/* ------------------------------------------------------------- sparkline */
+
+.sel-spark-frame {
+  margin-top: 4px;
+}
+
+html[data-design='select'] .sel-spark-frame:focus-visible {
+  outline-offset: 4px;
+}
+
+.sel-spark-strip {
+  position: relative;
+  height: 13px;
+}
+
+.sel-spark-marker-label {
+  position: absolute;
+  bottom: 3px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  color: theme('colors.sel.muted');
+}
+
+.sel-spark-scale {
+  font-size: 9.5px;
+  line-height: 1;
+  font-weight: 600;
+  font-stretch: 100%;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: theme('colors.sel.muted');
+}
+
+.sel-spark-tick {
+  fill: theme('colors.sel.muted');
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sel-spark-rule {
+  stroke: theme('colors.sel.line');
+  stroke-width: 1;
+}
+
+.sel-spark-marker {
+  stroke: theme('colors.sel.faint');
+  stroke-width: 1;
+}
+
+.sel-spark-cross {
+  stroke: theme('colors.sel.muted');
+  stroke-width: 1;
+}
+
+.sel-spark-line {
+  fill: none;
+  stroke: theme('colors.sel.ink');
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sel-spark-dot {
+  fill: theme('colors.sel.muted');
+}
+
+.sel-spark-extreme {
+  fill: theme('colors.sel.stage');
+  stroke: theme('colors.sel.ink');
+  stroke-width: 1.25;
+}
+
+.sel-spark-end {
+  fill: theme('colors.sel.ink');
+  stroke: theme('colors.sel.stage');
+  stroke-width: 2;
+}
+
+/* ----------------------------------------------------- sheets & dialogs */
+
+.sel-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: theme('colors.sel.stage');
+  outline: none;
+  /* backwards, not both: a transform left on the sheet after the slide would
+     make it the containing block for its fixed close button and nav bar. */
+  animation: sel-rise 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes sel-rise {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.sel-sheet-close {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: theme('colors.sel.stage');
+  color: theme('colors.sel.ink');
+}
+
+.sel-sheet-close svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sel-sheet--stage .sel-stage-body {
+  min-height: 0;
+  padding: 20px 16px 96px;
+}
+
+.sel-sheet--stage .sel-stage-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  justify-content: space-between;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: theme('colors.sel.stage');
+  border-top: 1px solid theme('colors.sel.line');
+}
+
+.sel-sheet--stage .sel-step {
+  height: 44px;
+}
+
+/* While the prototype's design switcher is docked at the bottom centre, the
+   bar keeps its buttons above it rather than under it. */
+body:has([aria-label='Design direction']) .sel-sheet--stage .sel-stage-nav {
+  padding-bottom: calc(62px + env(safe-area-inset-bottom));
+}
+
+body:has([aria-label='Design direction']) .sel-sheet--stage .sel-stage-body {
+  padding-bottom: 152px;
+}
+
+@container (max-width: 420px) {
+  [data-variant='sheet'] .sel-card {
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      'portrait name score'
+      'portrait name sources'
+      'portrait name move'
+      'spark spark spark';
+  }
+  [data-variant='sheet'] .sel-card-spark {
+    margin-top: 22px;
+  }
+}
+
+/* The narrowest phones: movement gets the full width under the portrait. */
+@container (max-width: 340px) {
+  [data-variant='sheet'] .sel-card {
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas:
+      'portrait name score'
+      'portrait name sources'
+      'move move move'
+      'spark spark spark';
+  }
+  [data-variant='sheet'] .sel-card-sources {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    row-gap: 6px;
+  }
+  [data-variant='sheet'] .sel-card-move {
+    margin-top: 20px;
+  }
+}
+
+.sel-sheet-body {
+  padding: 24px 16px 104px;
+}
+
+.sel-sheet-title {
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+
+.sel-sheet-section {
+  margin-top: 26px;
+}
+
+.sel-sheet-section > h3 {
+  margin-bottom: 10px;
+}
+
+.sel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  padding: 40px 16px;
+  background: color-mix(in srgb, theme('colors.sel.bg') 86%, transparent);
+}
+
+.sel-dialog {
+  position: relative;
+  width: min(720px, 100%);
+  margin: 0 auto;
+  background: theme('colors.sel.stage');
+  border: 1px solid theme('colors.sel.line');
+  outline: none;
+}
+
+.sel-dialog-head {
+  position: sticky;
+  /* Sticky offsets are measured inside the overlay's 40px padding, so this
+     pins the header to the viewport edge. Phones reset it below. */
+  top: -40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px 18px;
+  background: theme('colors.sel.stage');
+  border-bottom: 1px solid theme('colors.sel.line');
+}
+
+.sel-dialog-title {
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+}
+
+.sel-dialog-body {
+  display: grid;
+  gap: 30px;
+  padding: 22px 24px 32px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: theme('colors.sel.muted');
+}
+
+.sel-dialog-body h3 {
+  margin-bottom: 12px;
+}
+
+.sel-dialog-lead {
+  font-size: 15px;
+  line-height: 1.55;
+  color: theme('colors.sel.ink');
+}
+
+.sel-method-source {
+  display: grid;
+  grid-template-columns: 112px 84px 92px minmax(0, 1fr);
+  gap: 2px 16px;
+  padding: 10px 0;
+  border-top: 1px solid theme('colors.sel.line');
+}
+
+.sel-method-source dt {
+  font-weight: 650;
+  color: theme('colors.sel.ink');
+}
+
+.sel-method-source dd {
+  color: theme('colors.sel.ink');
+}
+
+.sel-method-note {
+  color: theme('colors.sel.muted') !important;
+}
+
+@media (max-width: 639.98px) {
+  .sel-method-source {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .sel-method-note {
+    grid-column: 1 / -1;
+  }
+  .sel-dialog-head,
+  .sel-dialog-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .sel-overlay {
+    padding: 0;
+  }
+  .sel-dialog {
+    min-height: 100%;
+    border: 0;
+  }
+  .sel-dialog-head {
+    top: 0;
+  }
+}
+
+.sel-formula {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid theme('colors.sel.line');
+  font-size: 12.5px;
+  color: theme('colors.sel.ink');
+}
+
+.sel-table--peaks {
+  margin-top: 0;
+  font-size: 13px;
+}
+
+.sel-table--peaks th[scope='row'] {
+  width: 112px;
+  color: theme('colors.sel.ink');
+}
+
+.sel-table--peaks td {
+  color: theme('colors.sel.ink');
+  text-align: left !important;
+  width: auto !important;
+  font-weight: 400 !important;
+}
+
+.sel-table--peaks tr + tr th,
+.sel-table--peaks tr + tr td {
+  border-top: 1px solid theme('colors.sel.line');
+}
+
+/* ---------------------------------------------------------------- motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .sel-fade-in,
+  .sel-sheet {
+    animation: none;
+  }
+  .sel-tile,
+  .sel-chip,
+  .sel-button,
+  .sel-step {
+    transition: none;
+  }
+}

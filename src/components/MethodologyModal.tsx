@@ -7,18 +7,12 @@ import {
   type MetricSourceId,
 } from "../types";
 import { useTranslation } from "../lib/i18n";
+import { SOURCE_NOTES } from "../lib/methodology";
 
 interface MethodologyModalProps {
   onClose: () => void;
   weights?: Record<MetricSourceId, number>;
 }
-
-const SOURCE_NOTES: Record<MetricSourceId, string> = {
-  anilist: "Character favourites on AniList. Anime and manga only.",
-  mal: "Character favourites on MyAnimeList, read from its own top-characters board. Anime and manga only.",
-  ao3: "Works filed under the character’s canonical AO3 tag. Pairing tags are excluded.",
-  danbooru: "Posts carrying the character’s Danbooru tag.",
-};
 
 const MethodologyModal: React.FC<MethodologyModalProps> = ({
   onClose,

@@ -1,9 +1,12 @@
 import React from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { Character, SourceType, Trend } from "../types";
+import { Character, Trend } from "../types";
 import { characterImage, handleImageError } from "../lib/images";
 import { useTranslation } from "../lib/i18n";
+import { TYPE_LABEL } from "../lib/board";
 import SourceDots from "./SourceDots";
+
+export { TYPE_LABEL };
 
 interface RankRowProps {
   character: Character;
@@ -15,13 +18,6 @@ interface RankRowProps {
   /** Hidden entirely while no character has a previous reading to move against. */
   showTrend: boolean;
 }
-
-export const TYPE_LABEL: Record<SourceType, string> = {
-  [SourceType.ALL]: "",
-  [SourceType.ANIME]: "Anime",
-  [SourceType.GAME]: "Game",
-  [SourceType.MANGA]: "Manga",
-};
 
 const RankRow: React.FC<RankRowProps> = ({
   character,
