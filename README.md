@@ -37,10 +37,12 @@ npm run snapshot             # reads all four sources; ~5 min warm, ~22 cold
 Static. The board is a weekly measurement with no per-visitor state and no
 writes, so there is no API in production:
 
-1. A GitHub Action runs `npm run snapshot` every Monday, writing
-   `public/rankings.json`, appending to `data/snapshots.json`, and updating
-   `data/tags.json`.
-2. It commits both. The host redeploys on the push.
+1. `npm run snapshot` reads every source, writing `public/rankings.json`,
+   appending to `data/snapshots.json`, and updating `data/tags.json`. The
+   workflow that ran it every Monday (`.github/workflows/refresh-rankings.yml`)
+   is a GitHub Action and does not run on GitLab, and the repo has no
+   `.gitlab-ci.yml`, so it runs only when someone starts it by hand.
+2. Commit the three files. The host redeploys on the push.
 3. The page fetches `/rankings.json`.
 
 This also sidesteps the shape of the work. A cold read takes about four minutes,
@@ -48,7 +50,7 @@ which no serverless request timeout tolerates — Netlify allows 30 seconds for 
 synchronous or scheduled function, and a background function returns 202 without
 serving a response.
 
-`netlify.toml` is included. Any static host works; the Action does the rest.
+`netlify.toml` is included. Any static host works.
 
 The Hono API in `server/` is still there and still runs (`npm run server`), but
 production does not use it. Point `VITE_RANKINGS_URL` at `/api/rankings` to
