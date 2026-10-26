@@ -8,7 +8,7 @@ import axios from 'axios';
 export const http = axios.create({
   // AO3's work search renders a full results page; 8s was not enough for it.
   timeout: Number(process.env.FETCH_TIMEOUT_MS ?? 15000),
-  headers: { 'User-Agent': 'husbandometrics-bot/1.0 (+https://github.com/adenaufal/husbandometrics)' },
+  headers: { 'User-Agent': 'husbandometrics-bot/1.0 (+https://gitlab.com/adenaufal/husbandometrics)' },
 });
 
 /**
