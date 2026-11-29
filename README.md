@@ -6,6 +6,8 @@ Around a hundred characters, ranked by a weighted mean of four live readings. No
 board is estimated, sampled, or filled in: when a source cannot be read it is
 marked "Not measured" and left out of the total rather than counted as zero.
 
+> **Status:** frozen. The weekly refresh no longer runs, so the board shows the last snapshot, taken on 12 October 2026.
+
 ## Quick start
 
 ```bash
